@@ -58,9 +58,9 @@ a) Handles user authentication and session management
 
 b) Accepts uploaded video and stores metadata
 
-c) Extracts video frames (using FFmpeg/OpenCV in C# or Python bridge)
+c) Enqueues a **ProcessingJob** and passes the **on-disk video path** + **camera profile** to ML (decode/stride happens inside **ml-service** via OpenCV, not in C#)
 
-d) Sends frames to ML microservice via REST API
+d) Calls ML microservice via HTTP (`MlAnalysisClient`) and persists returned violations
 
 e) Saves violations to SQL Server
 
@@ -94,7 +94,11 @@ e) Report exports log
 
 # 5.4 Data Flow Diagram (Simplified)
 
-This section explains the flow of data through various components of the system — from video input to violation output on the dashboard. The system handles both user-uploaded videos and (optionally) live CCTV streams.
+This section explains the flow of data through various components of the system — from video input to violation output on the dashboard.
+
+**Implemented in code (MVP):** officer **uploads an `.mp4` file** via Angular → .NET stores file + metadata → background worker calls **ml-service** → violations persist to SQL → dashboard reads APIs.
+
+**Live CCTV / RTSP:** described in the SRS as a **future option** only. There is **no** RTSP ingest worker, stream URL config, or live pipeline in this repository. A future design would use a dedicated ingest service (e.g. FFmpeg/GStreamer reading `rtsp://…`), chunk or roll segments to object storage, then reuse the same `ProcessingJobs` → ML path as uploaded files.
 
 ##### Step-by-Step Flow Description
 
@@ -106,13 +110,13 @@ b) Request to Backend
 
 The video is sent to the .NET Core backend using a secure HTTP POST request.
 
-c) Frame Extraction
+c) Orchestration (not frame decode in C#)
 
-The backend extracts frames from the video using a helper module (FFmpeg/OpenCV).
+The **ProcessingJobWorker** loads the pending job, resolves `Videos.StoragePath`, maps **CameraProfiles** to ML JSON, and POSTs the file to **ml-service**.
 
-d) Send to ML Service
+d) ML Service (decode + inference)
 
-The extracted frames are sent to the FastAPI microservice running a trained YOLOv8 model.
+**FastAPI** opens the video with **OpenCV**, applies **frame stride**, runs **YOLOv8 + ByteTrack**, applies the **rule engine**, writes **annotated JPEG** paths, and returns violation DTOs.
 
 e) Violation Detection
 
@@ -140,17 +144,13 @@ Frontend fetches the results and displays them in a dashboard with violation cou
                   v
     +-------------+---------------+
     |         Backend API         |
-    |   (Receives & extracts)     |
+    | (upload, job, persist)      |
     +-------------+---------------+
                   |
                   v
     +-------------+---------------+
-    |   Frame Extraction Module   |
-    +-------------+---------------+
-                  |
-                  v
-    +-------------+---------------+
-    | ml-service: YOLOv8+ByteTrack|
+    | ml-service: OpenCV decode   |
+    | YOLOv8+ByteTrack            |
     | RuleEngine → Violations    |
     +-------------+---------------+
                   |
@@ -187,14 +187,12 @@ AI-Incident-Detection-SmartCity/
 └── README.md
 ```
 
-**Removed:** former `AIIncidentDetection.*` Blazor solution; use `frontend/` for UI.
-
 # 5.7 Key Design Principles
 | Principle       | Application in Project                                   |
 | --------------- | -------------------------------------------------------- |
 | Modularity      | Frontend, backend, and ML are decoupled                  |
 | Reusability     | YOLOv8 detection logic is stateless and reusable         |
-| Scalability     | Supports adding more ML endpoints or moving to live RTSP |
+| Scalability     | Stateless ML + queue-ready jobs; live RTSP is a documented extension, not implemented in MVP |
 | Maintainability | Each component can be updated independently              |
 | Security        | Token-based authentication, no public endpoints          |
 
@@ -215,15 +213,13 @@ This explains how data moves through the system.
                        v
            +-----------+------------+
            | .NET Core Backend API  |
+           | (upload, jobs, SQL)    |
            +-----------+------------+
-                       |
-          +------------+-------------+
-          |  Frame Extraction Module |
-          +------------+-------------+
                        |
                        v
            +-------------------------+
            |  ML API (YOLOv8 - AI)   |
+           | OpenCV decode in Python |
            +-------------------------+
                        |
                        v
@@ -239,40 +235,114 @@ This explains how data moves through the system.
 
 # 5.9 Entity Relationship Diagram (ERD)
 
-This represents the structure of database:
+This ERD matches **`database/schema.sql`** and **EF Core entities** in the shipped MVP (not the older conceptual “Uploads / ML_Detection_Results” sketch).
+
+**Why the old diagram looked broken:** `Videos` floated alone because the legacy model used a separate **Uploads** table with `video_id (FK)` but never drew the line to **Videos**. In the **implemented** schema, **upload = row in `Videos`**—there is no `Uploads` table. ML outputs are stored on **`Violations`** (`BboxJson`, `FrameIndex`, `TrackId`, …), not a child `ML_Detection_Results` table.
 
 ```
-+------------------+          +------------------+          +----------------------+
-|     Users        |          |     Uploads      |          |     Violations       |
-+------------------+          +------------------+          +----------------------+
-| user_id (PK)     |◄──────┐  | upload_id (PK)   |◄──────┐  | violation_id (PK)    |
-| name             |       └─▶| user_id (FK)     |       └─▶| upload_id (FK)       |
-| email            |          | title            |          | frame_timestamp      |
-| password_hash    |          | video_id (FK)    |          | object_detected      |
-| role             |          | upload_time      |          | direction            |
-+------------------+          +------------------+          | confidence           |
-                                                           +----------+-----------+
-                                                                      |
-                                                                      v
-                                                  +---------------------------+
-                                                  |     ML_Detection_Results  |
-                                                  +---------------------------+
-                                                  | result_id (PK)            |
-                                                  | violation_id (FK)         |
-                                                  | frame_number              |
-                                                  | bbox_coordinates          |
-                                                  | detection_score           |
-                                                  +---------------------------+
-
-                         +------------------+
-                         |     Videos       |
-                         +------------------+
-                         | video_id (PK)    |
-                         | filename         |
-                         | storage_path     |
-                         | duration         |
-                         +------------------+
++----------------------+       +---------------------------+
+| Users                |       | CameraProfiles            |
++----------------------+       +---------------------------+
+| Id (PK)              |       | Id (PK)                   |
+| Email (UQ)           |       | Name                      |
+| PasswordHash         |       | AllowedDirectionDeg       |
+| DisplayName          |       | SpeedLimitKmh             |
+| Role                 |       | MetersPerPixel            |
+| CreatedAtUtc         |       | RoiPolygonJson            |
++----------+-----------+       +-------------+-------------+
+           |                                 |
+           | 1                          0..1 |
+           | *                                 |
+           v                                   v
++----------------------+       +---------------------------+
+| Videos               |       | (optional FK)               |
++----------------------+       +---------------------------+
+| Id (PK)              |
+| UserId (FK) --------►| Users
+| CameraProfileId (FK)►| CameraProfiles
+| Title, FileName      |
+| StoragePath          |  ← file on disk / Docker volume
+| DurationSeconds      |
+| UploadedAtUtc        |
++----------+-----------+
+           |
+           | 1
+           | *
+           v
++----------------------+
+| ProcessingJobs       |
++----------------------+
+| Id (PK)              |
+| VideoId (FK)         |
+| Status               |  Pending | Running | Completed | Failed
+| StartedAtUtc         |
+| CompletedAtUtc       |
+| ErrorMessage         |
+| CreatedAtUtc         |
++----------+-----------+
+           |
+           | 1
+           | *
+           v
++----------------------+
+| Violations           |
++----------------------+
+| Id (PK, BIGINT)      |
+| VideoId (FK)         |
+| ProcessingJobId (FK) |
+| ViolationType (CHK)  |
+| Confidence           |
+| DetectedAtUtc        |
+| FrameIndex           |
+| FrameTimeSeconds     |
+| TrackId              |
+| ObjectClass          |
+| BboxJson             |  ← detection box + rule output metadata
+| FrameImagePath       |  ← annotated .jpg on snapshots volume
+| Severity             |
++----------------------+
 ```
+
+### 5.9.1 How to explain the ERD (3–4 YOE interview)
+
+| Entity | Purpose | Senior follow-ups you should answer |
+|--------|---------|-------------------------------------|
+| **Users** | Identity + RBAC (`Admin`, `TrafficOfficer`); bcrypt hash only. | Why unique email? How do APIs scope data? → JWT `sub` → `Videos.UserId` → `Violations`. |
+| **CameraProfiles** | **Calibration / location proxy** for rules: travel direction, speed limit, meters-per-pixel, ROI polygon JSON passed to ML. | Why not embed in video row only? Reuse profile across uploads; admin CRUD without re-uploading. |
+| **Videos** | **System of record for an ingest event**: who uploaded, which profile, where file lives (`StoragePath`), not the bytes in SQL. | Blob vs path? Index `(UserId, UploadedAtUtc)` for “my recent uploads”. CASCADE deletes violations when video removed. |
+| **ProcessingJobs** | **Async boundary** between fast HTTP upload and slow ML; explicit state machine for retries and UX polling. | Why not synchronous ML in controller? Timeouts, isolation, horizontal workers later. Idempotency gaps (duplicate uploads) — honest MVP limit. |
+| **Violations** | **Business facts** produced by rules engine: type constrained by CHECK, confidence, evidence path, optional severity. | Why BIGINT PK? High insert volume. Why both `FrameTimeSeconds` and `DetectedAtUtc`? In-clip time vs job completion time. |
+
+**Cardinality narrative:** One **user** owns many **videos**. Each **video** may reference one **camera profile** (optional FK). Each **video** has one or more **processing jobs** (typically one per upload). Each **job** produces zero or many **violations**; violations also reference **video** directly for query performance (`IX_Violations_VideoId`, `IX_Violations_Type_DetectedAt`).
+
+**What we deliberately did *not* normalize:** separate `ML_Detection_Results` table—each violation row already stores bbox JSON, frame index, track id, and snapshot path, which is enough for dashboard + CSV at MVP scale.
+
+### 5.9.2 DFD Level 1 — how to explain it
+
+| Box | Role |
+|-----|------|
+| **Angular Frontend** | Authentication, upload multipart, poll `ProcessingJobs`, list/filter violations, JWT blob snapshots. |
+| **.NET Backend API** | Transactional orchestration: auth, ingest, worker, REST to ML, SQL persistence, static snapshot route. |
+| **ML API** | CPU/GPU inference microservice; **stateless**; no direct SQL. |
+| **SQL Server** | ACID source of truth; constraints enforce violation types and job status. |
+
+**Senior question:** “Where is the queue?” → In-process `ProcessingJobWorker` polling `Pending` rows; production would be Redis/SQS with same schema.
+
+### 5.9.3 Component diagram — how to explain it
+
+- **Angular**: standalone components, lazy routes, `authInterceptor`, no token on `<img>` for snapshots.
+- **API controllers**: `auth`, `videos`, `processing-jobs`, `violations` (+ summary/export), `camera-profiles`, `snapshots`.
+- **Services**: `VideoIngestService`, `ProcessingJobProcessor`, `MlAnalysisClient`, hosted worker.
+- **ML**: `VideoAnalyzer` pipeline—OpenCV read → YOLO track → `RuleEngine` plugins.
+- **Database**: tables above; `schema.sql` applied outside EF migrations in docs workflow.
+
+### 5.9.4 Live CCTV — what to say honestly
+
+| Question | Answer |
+|----------|--------|
+| Is it built? | **No** in this repo. |
+| What exists? | File upload path only (`VideosController` multipart, disk storage, job worker). |
+| How would you add it? | RTSP ingest worker → short segment files or shared buffer → same `Videos` + `ProcessingJobs` → same ML contract; optional `SourceType = Upload \| Rtsp` column; back-pressure and retention policy. |
 
 # 5.10  Component Diagram
 
@@ -296,7 +366,7 @@ Breakdown of system components and services:
                | - Video Upload             |
                | - Fetch Violations         |
                | Services                   |
-               | - Frame Extraction         |
+               | - Job worker / ML client   |
                | - DB Interaction           |
                +----------------------------+
                      |             |
@@ -305,11 +375,11 @@ Breakdown of system components and services:
 +--------------------------+        +------------------------------+
 |   SQL Server Database    |        |   FastAPI ML Microservice    |
 |--------------------------|        |------------------------------|
-| - Users Table            |        | YOLOv8 Detection Pipeline    |
-| - Uploads Table          |        | - Load Model                 |
-| - Violations (+ Type)    |        | - Track + RuleEngine         |
-| - CameraProfiles         |        | - Return Violations (JSON)   |
-+--------------------------+        +------------------------------+
+| Users, CameraProfiles    |        | YOLOv8 Detection Pipeline    |
+| Videos, ProcessingJobs   |        | - OpenCV decode + stride     |
+| Violations               |        | - Track + RuleEngine         |
++--------------------------+        | - Return Violations (JSON)   |
+                                    +------------------------------+
 ```
 
 
