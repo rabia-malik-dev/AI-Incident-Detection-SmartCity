@@ -6,6 +6,17 @@
 # dotenv files
 .env
 
+# Local study / generated Q&A bundles (keep on your machine; not for public repo)
+docs/SMART-CITY-MASTERY-GUIDE.md
+docs/SMART-CITY-MASTERY-GUIDE.pdf
+docs/SMART-CITY-500-QA-BANK.md
+docs/SMART-CITY-FUNDAMENTALS-AND-SCENARIOS-QA.md
+docs/SMART-CITY-COMPLETE-PREP.md
+docs/SMART-CITY-COMPLETE-PREP.pdf
+docs/INTERVIEW-QA-AND-DEMO-GUIDE.html
+docs/build-complete-prep.ps1
+docs/tools/
+
 # User-specific files
 *.rsuser
 *.suo

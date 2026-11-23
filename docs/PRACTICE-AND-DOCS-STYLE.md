@@ -4,12 +4,12 @@
 
 | Use | Avoid |
 |-----|--------|
-| **Practice** (explaining concepts, demo prep, portfolio walkthroughs) | “Interview” in docs and assistant prompts |
-| **Practice one-liner** / **talking point** | “Interview answer” |
-| **Verification** / **test cases** | “Interview prep only” framing |
+| **Practice** (explaining concepts, demo prep, portfolio walkthroughs) | Hiring-focused Q&A framing in public docs |
+| **Practice one-liner** / **talking point** | “Canned answer” tone |
+| **Verification** / **test cases** | Docs that only exist to rehearse external Q&A |
 | **Portfolio** / **employers** / **reviewers** | “Recruiter-grade”, “FANG” (unless quoting external material) |
 
-This project is documented for **learning**, **hands-on practice**, and **demonstrating skills**—not as a cheat sheet for Q&A sessions.
+This project is documented for **learning**, **hands-on practice**, and **demonstrating skills**—not as a shortcut sheet for external Q&A sessions.
 
 ## When working with your AI assistant
 
@@ -19,7 +19,7 @@ In prompts, prefer:
 - “Give **verification steps** for DB / BE / ML.”
 - “**Practice one-liner** for stateless ML + orchestration.”
 
-Avoid: “interview questions”, “what will they ask in interviews” (use “how do I **explain** this in a practice walkthrough”).
+Avoid: years-of-experience labels, “what they will ask”, and rehearsed Q&A bank wording in the **public** repo (use “how do I **explain** this in a practice walkthrough”).
 
 ## Docs that support practice
 

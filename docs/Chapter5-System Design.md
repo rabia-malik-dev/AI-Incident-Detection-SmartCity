@@ -303,9 +303,9 @@ This ERD matches **`database/schema.sql`** and **EF Core entities** in the shipp
 +----------------------+
 ```
 
-### 5.9.1 How to explain the ERD (3–4 YOE interview)
+### 5.9.1 ERD walkthrough (technical review)
 
-| Entity | Purpose | Senior follow-ups you should answer |
+| Entity | Purpose | Common design questions |
 |--------|---------|-------------------------------------|
 | **Users** | Identity + RBAC (`Admin`, `TrafficOfficer`); bcrypt hash only. | Why unique email? How do APIs scope data? → JWT `sub` → `Videos.UserId` → `Violations`. |
 | **CameraProfiles** | **Calibration / location proxy** for rules: travel direction, speed limit, meters-per-pixel, ROI polygon JSON passed to ML. | Why not embed in video row only? Reuse profile across uploads; admin CRUD without re-uploading. |
@@ -326,7 +326,7 @@ This ERD matches **`database/schema.sql`** and **EF Core entities** in the shipp
 | **ML API** | CPU/GPU inference microservice; **stateless**; no direct SQL. |
 | **SQL Server** | ACID source of truth; constraints enforce violation types and job status. |
 
-**Senior question:** “Where is the queue?” → In-process `ProcessingJobWorker` polling `Pending` rows; production would be Redis/SQS with same schema.
+**Common question:** “Where is the queue?” → In-process `ProcessingJobWorker` polling `Pending` rows; production would be Redis/SQS with same schema.
 
 ### 5.9.3 Component diagram — how to explain it
 
