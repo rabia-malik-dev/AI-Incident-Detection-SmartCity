@@ -1,10 +1,16 @@
 # AI Incident Detection for Smart Cities
 
-An AI-powered, **Dockerized microservice** system that detects traffic violations from uploaded video (and future live CCTV): **wrong-direction driving**, **helmet missing**, **over-speeding**, and **possible accidents**.
+An AI-powered, **Dockerized microservice** system that turns **uploaded site or road video** into a **reviewable incident list**: wrong-flow, overspeed (with calibration), helmet heuristics, and possible-collision alerts. Built for **operator review and export**, not automated fines.
 
 **Stack:** Angular · ASP.NET Core Web API · FastAPI · YOLOv8 + ByteTrack · SQL Server · Docker Compose
 
+### Operations pilot (HSE / sites / yards)
+
+For **construction, industrial, and logistics** teams that review camera clips manually: see **[Pilot offer](./docs/PILOT-OFFER.md)** — scope, assistive disclaimer, and indicative 4-week pilot terms. Upload-based MVP; live city CCTV is roadmap only.
+
 **Implementation:** all application code lives under `frontend/`, `backend/`, `ml-service/`, and `database/` (see [roadmap](./docs/IMPLEMENTATION-ROADMAP.md)).
+
+**Practice / verification:** [doc style](./docs/PRACTICE-AND-DOCS-STYLE.md) · [Week 3](./docs/WEEK3-TEST-CASES.md) · [Week 4 UI](./docs/WEEK4-TEST-CASES.md) · [Weeks 6–8](./docs/WEEKS6-8.md) · [API & DB routes](./docs/API-AND-DB-ROUTES.md)
 
 ---
 
@@ -63,14 +69,16 @@ AI-Incident-Detection-SmartCity/
 
 ---
 
-## Quick start (when implemented)
+## Quick start (local dev)
 
 ```bash
 cp .env.example .env
-# set MSSQL_SA_PASSWORD and JWT_KEY
+# set MSSQL_SA_PASSWORD and Jwt__Key
 
 docker compose up --build
 ```
+
+**Production deploy:** [docs/DEPLOY.md](./docs/DEPLOY.md) (`docker-compose.prod.yml`, gateway on port 80).
 
 | Service | URL (default) |
 | ------- | --------------- |

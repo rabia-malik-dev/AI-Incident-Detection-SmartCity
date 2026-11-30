@@ -16,6 +16,7 @@
 | 9 | [Violation Types & Phases](./Chapter9-Violation-Types-and-Phases.md) |
 | — | [**Implementation Roadmap**](./IMPLEMENTATION-ROADMAP.md) |
 | — | [Practice & doc style](./PRACTICE-AND-DOCS-STYLE.md) |
+| — | [**Operations pilot offer**](./PILOT-OFFER.md) |
 | — | [Week 3 test cases](./WEEK3-TEST-CASES.md) |
 | — | [API & DB routes](./API-AND-DB-ROUTES.md) |
 
