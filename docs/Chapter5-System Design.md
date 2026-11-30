@@ -303,7 +303,7 @@ This ERD matches **`database/schema.sql`** and **EF Core entities** in the shipp
 +----------------------+
 ```
 
-### 5.9.1 ERD walkthrough (technical review)
+### 5.9.1 ERD walkthrough
 
 | Entity | Purpose | Common design questions |
 |--------|---------|-------------------------------------|

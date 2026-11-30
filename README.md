@@ -10,7 +10,8 @@ For **construction, industrial, and logistics** teams that review camera clips m
 
 **Implementation:** all application code lives under `frontend/`, `backend/`, `ml-service/`, and `database/` (see [roadmap](./docs/IMPLEMENTATION-ROADMAP.md)).
 
-**Practice / verification:** [doc style](./docs/PRACTICE-AND-DOCS-STYLE.md) · [Week 3](./docs/WEEK3-TEST-CASES.md) · [Week 4 UI](./docs/WEEK4-TEST-CASES.md) · [Weeks 6–8](./docs/WEEKS6-8.md) · [API & DB routes](./docs/API-AND-DB-ROUTES.md)
+**Verification:** [doc style](./docs/PRACTICE-AND-DOCS-STYLE.md) · [Week 3 tests](./docs/WEEK3-TEST-CASES.md) · [API & DB routes](./docs/API-AND-DB-ROUTES.md)  
+**Commercial:** [pilot offer](./docs/PILOT-OFFER.md) · [open source vs paid](./docs/OPEN-SOURCE-AND-COMMERCIAL.md)
 
 ---
 

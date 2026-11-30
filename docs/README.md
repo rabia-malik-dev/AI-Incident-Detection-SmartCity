@@ -17,6 +17,7 @@
 | — | [**Implementation Roadmap**](./IMPLEMENTATION-ROADMAP.md) |
 | — | [Practice & doc style](./PRACTICE-AND-DOCS-STYLE.md) |
 | — | [**Operations pilot offer**](./PILOT-OFFER.md) |
+| — | [Open source vs commercial](./OPEN-SOURCE-AND-COMMERCIAL.md) |
 | — | [Week 3 test cases](./WEEK3-TEST-CASES.md) |
 | — | [API & DB routes](./API-AND-DB-ROUTES.md) |
 

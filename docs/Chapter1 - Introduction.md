@@ -12,8 +12,8 @@ This SRS defines functional and non-functional requirements, architecture, ML pi
 
 a) Software developers and engineers  
 b) Technical architects and ML engineers  
-c) Smart-city / civic tech stakeholders  
-d) Employers and technical reviewers (e.g. UK/EU) evaluating portfolio work  
+c) Operations, HSE, and security stakeholders using video review workflows  
+d) Integrators deploying the Dockerized stack for pilots or internal tools  
 e) Mentors and academic reviewers  
 
 ## 1.4 Project Scope
